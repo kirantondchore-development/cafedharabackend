@@ -1,5 +1,3 @@
-import hmac
-import os
 import re
 
 from django.contrib.auth import get_user_model
@@ -13,11 +11,7 @@ from rest_framework.views import APIView
 
 
 class RegisterView(APIView):
-    """POST /api/auth/register/  {username, password, code}
-
-    Anyone with the cafe's SIGNUP_CODE (set in the Render environment) can create a login.
-    If SIGNUP_CODE is not set, sign-up is closed.
-    """
+    """POST /api/auth/register/  {username, password}"""
 
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -25,14 +19,6 @@ class RegisterView(APIView):
     throttle_scope = "register"
 
     def post(self, request):
-        expected = os.environ.get("SIGNUP_CODE", "")
-        if not expected:
-            return Response({"detail": "Sign-up is closed. Ask the owner for an account."}, status=403)
-
-        code = str(request.data.get("code", ""))
-        if not hmac.compare_digest(code.encode(), expected.encode()):
-            return Response({"detail": "Wrong access code."}, status=403)
-
         username = str(request.data.get("username", "")).strip()
         password = str(request.data.get("password", ""))
 
