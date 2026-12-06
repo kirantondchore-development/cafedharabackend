@@ -47,3 +47,32 @@ class InventoryApiTests(APITestCase):
         self.assertEqual(rep["total_cost"], 30)
         self.assertEqual(self.client.get("/api/report/?month=bad").status_code, 400)
         self.assertEqual(self.client.delete(f"/api/items/{item['id']}/").status_code, 204)
+
+
+class RegisterTests(APITestCase):
+    def post(self, **kw):
+        data = {"username": "staff1", "password": "Strong#Pass99", "code": "cafe-code"}
+        data.update(kw)
+        return self.client.post("/api/auth/register/", data, format="json")
+
+    def test_closed_without_code_env(self):
+        with self.settings():
+            import os
+            os.environ.pop("SIGNUP_CODE", None)
+            self.assertEqual(self.post().status_code, 403)
+
+    def test_register_flow(self):
+        import os
+        os.environ["SIGNUP_CODE"] = "cafe-code"
+        try:
+            self.assertEqual(self.post(code="wrong").status_code, 403)
+            self.assertEqual(self.post(username="a b").status_code, 400)
+            self.assertEqual(self.post(password="123").status_code, 400)
+            r = self.post()
+            self.assertEqual(r.status_code, 201, r.content)
+            self.assertIn("token", r.json())
+            self.assertEqual(self.post().status_code, 400)  # duplicate username
+            login = self.client.post("/api/auth/login/", {"username": "staff1", "password": "Strong#Pass99"}, format="json")
+            self.assertEqual(login.status_code, 200)
+        finally:
+            os.environ.pop("SIGNUP_CODE", None)
