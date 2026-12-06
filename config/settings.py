@@ -9,11 +9,22 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me")
 DEBUG = os.environ.get("DEBUG", "0") == "1"
 
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
-CSRF_TRUSTED_ORIGINS = []
+# CSRF_TRUSTED_ORIGINS = []
+# _render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+# if _render_host:
+#     ALLOWED_HOSTS.append(_render_host)
+#     CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+CSRF_TRUSTED_ORIGINS = [
+    "https://cafedharabackend.onrender.com",
+    "https://cafedhara-rho.vercel.app",
+]
+
 _render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 if _render_host:
     ALLOWED_HOSTS.append(_render_host)
-    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+    render_origin = f"https://{_render_host}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -92,9 +103,18 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"register": "10/hour"},
 }
 
+# CORS_ALLOWED_ORIGINS = [
+#     o.strip()
+#     for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",")
+#     if o.strip()
+# ]
+
 CORS_ALLOWED_ORIGINS = [
     o.strip()
-    for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",")
+    for o in os.environ.get(
+        "CORS_ORIGINS",
+        "http://localhost:5173,https://cafedhara-rho.vercel.app"
+    ).split(",")
     if o.strip()
 ]
 
