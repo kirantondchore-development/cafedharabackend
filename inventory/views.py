@@ -90,7 +90,8 @@ class ReportView(APIView):
         for i in qs:
             rows.append({
                 "id": i.id, "name": i.name, "category": i.category, "unit": i.unit,
-                "quantity": float(i.qty), "price": float(i.price), "cost": float(i.qty * i.price),
+                "quantity": float(i.qty), "pack_size": float(i.pack_size), "price": float(i.price),
+                "cost": float(i.qty / i.pack_size * i.price),
             })
         rows.sort(key=lambda r: r["quantity"], reverse=True)
 
