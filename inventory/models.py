@@ -17,6 +17,7 @@ class Item(models.Model):
     full_stock = models.DecimalField(max_digits=12, decimal_places=2)
     refill_level = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     pack_size = models.DecimalField(max_digits=12, decimal_places=3, default=1)  # e.g. 2.5 (kg per packet)
+    step = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0.5"))  # amount added/removed by the + / - buttons
     price = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # INR per PACK (per unit when pack_size = 1)
     used = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # used since last refill
     actual = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # manual count

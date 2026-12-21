@@ -51,6 +51,32 @@ class ItemViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(item).data)
 
     @action(detail=True, methods=["post"])
+    def adjust(self, request, pk=None):
+        """Quick + / - buttons. delta > 0 = stock in (not usage). delta < 0 = stock out (counted as usage)."""
+        try:
+            delta = to_decimal(request.data.get("delta"), "delta").quantize(Decimal("0.01"))
+        except ValueError as e:
+            return self._bad(str(e))
+        if delta == 0:
+            return self._bad("delta cannot be 0.")
+        with transaction.atomic():
+            item = Item.objects.select_for_update().get(pk=pk)
+            if delta > 0:
+                item.used -= delta  # may go above full stock, e.g. 10 L -> 10.5 L
+                if item.actual is not None:
+                    item.actual += delta
+            else:
+                qty = min(-delta, item.current)
+                if qty <= 0:
+                    return self._bad("Already empty.")
+                item.used += qty
+                if item.actual is not None:
+                    item.actual = max(Decimal("0"), item.actual - qty)
+                UsageLog.objects.create(item=item, quantity=qty)
+            item.save()
+        return Response(self.get_serializer(item).data)
+
+    @action(detail=True, methods=["post"])
     def count(self, request, pk=None):
         """Set the actual counted quantity (compare with system remaining)."""
         try:

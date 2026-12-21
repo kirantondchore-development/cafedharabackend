@@ -49,6 +49,41 @@ class InventoryApiTests(APITestCase):
         self.assertEqual(self.client.delete(f"/api/items/{item['id']}/").status_code, 204)
 
 
+class PackAndEditTests(InventoryApiTests):
+    def test_pack_size_cost_and_edit(self):
+        # 12 packs x 2.5 kg = 30 kg full stock, Rs 100 per pack
+        item = self.make(name="Fries", unit="kg", pack_size=2.5, full_stock=30, refill_level=5, price=100)
+        self.assertEqual(item["pack_size"], 2.5)
+        self.client.post(f"/api/items/{item['id']}/use/", {"quantity": 5}, format="json")  # 2 packs
+        rep = self.client.get("/api/report/").json()
+        row = [r for r in rep["rows"] if r["name"] == "Fries"][0]
+        self.assertEqual(row["cost"], 200)
+        r = self.client.patch(f"/api/items/{item['id']}/", {"name": "Fries 2.5", "full_stock": 40}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["system_remaining"], 35)
+        bad = self.client.patch(f"/api/items/{item['id']}/", {"pack_size": 0}, format="json")
+        self.assertEqual(bad.status_code, 400)
+
+
+class AdjustTests(InventoryApiTests):
+    def test_plus_minus_buttons(self):
+        item = self.make(name="Milk", unit="L", full_stock=10, refill_level=2, price=50)
+        url = f"/api/items/{item['id']}/adjust/"
+        r = self.client.post(url, {"delta": 0.5}, format="json").json()
+        self.assertEqual(r["system_remaining"], 10.5)
+        self.assertEqual(r["status"], "green")
+        r = self.client.post(url, {"delta": -0.5}, format="json").json()
+        r = self.client.post(url, {"delta": -0.5}, format="json").json()
+        self.assertEqual(r["system_remaining"], 9.5)
+        self.assertEqual(r["status"], "yellow")
+        rep = self.client.get("/api/report/").json()  # only the two minus presses count as usage
+        self.assertEqual(rep["rows"][0]["quantity"], 1)
+        self.client.post(url, {"delta": -50}, format="json")  # clamps at 0
+        r = self.client.post(url, {"delta": -0.5}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.client.post(url, {"delta": 0}, format="json").status_code, 400)
+
+
 class RegisterTests(APITestCase):
     def post(self, **kw):
         data = {"username": "staff1", "password": "Strong#Pass99"}

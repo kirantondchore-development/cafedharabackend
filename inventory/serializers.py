@@ -11,7 +11,7 @@ class ItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = Item
         fields = [
-            "id", "name", "category", "unit", "pack_size", "full_stock", "refill_level", "price",
+            "id", "name", "category", "unit", "pack_size", "step", "full_stock", "refill_level", "price",
             "used", "actual", "system_remaining", "current", "status",
         ]
         read_only_fields = ["used", "actual"]
@@ -24,6 +24,11 @@ class ItemSerializer(serializers.ModelSerializer):
     def validate_pack_size(self, v):
         if v <= 0:
             raise serializers.ValidationError("Pack size must be greater than 0.")
+        return v
+
+    def validate_step(self, v):
+        if v <= 0:
+            raise serializers.ValidationError("Step must be greater than 0.")
         return v
 
     def validate_name(self, v):
